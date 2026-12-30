@@ -1,0 +1,10 @@
+flask
+flask-cors
+python-dotenv
+supabase
+onnxruntime
+pillow
+numpy
+google-genai
+requests
+gunicorn
