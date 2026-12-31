@@ -1,9 +1,8 @@
 import math
-from flask import g
-from utils.auth import require_auth
-from flask import Blueprint, jsonify, request
+from flask import Blueprint, g, jsonify, request
 from routes.generator import serialize_design
 from services.supabase_client import get_supabase
+from utils.auth import require_auth
 
 studio_bp = Blueprint('studio', __name__)
 
@@ -39,11 +38,11 @@ def _serialize_similarity_item(row: dict) -> dict:
     }
 
 
-def _collect_items(tab: str) -> list[dict]:
+def _collect_items(tab: str, user_id: str) -> list[dict]:
     sb = get_supabase()
     items: list[dict] = []
 
-    gen_query = sb.table('generated_motifs').select('*')
+    gen_query = sb.table('generated_motifs').select('*').eq('user_id', user_id)
     if tab == 'designs':
         gen_query = gen_query.eq('is_saved', True)
     elif tab == 'favorites':
@@ -54,7 +53,7 @@ def _collect_items(tab: str) -> list[dict]:
         serialized['category'] = row.get('theme') or row.get('style') or 'Generasi AI'
         items.append(serialized)
 
-    mockup_query = sb.table('mockup_sessions').select('*')
+    mockup_query = sb.table('mockup_sessions').select('*').eq('user_id', user_id)
     if tab == 'designs':
         mockup_query = mockup_query.eq('is_saved', True)
     elif tab == 'favorites':
@@ -63,7 +62,14 @@ def _collect_items(tab: str) -> list[dict]:
         items.append(_serialize_mockup_item(row))
 
     if tab == 'history':
-        sim_rows = sb.table('similarity_checks').select('*').execute().data or []
+        sim_rows = (
+            sb.table('similarity_checks')
+            .select('*')
+            .eq('user_id', user_id)
+            .execute()
+            .data
+            or []
+        )
         for row in sim_rows:
             items.append(_serialize_similarity_item(row))
 
@@ -86,7 +92,7 @@ def get_studio_items():
     except (ValueError, TypeError):
         return jsonify({'error': 'page dan limit harus berupa angka.'}), 400
 
-    items = _collect_items(tab)
+    items = _collect_items(tab, g.user['id'])
 
     if q:
         items = [
@@ -133,6 +139,6 @@ def get_recent_activity():
     except (ValueError, TypeError):
         return jsonify({'error': 'limit harus berupa angka.'}), 400
 
-    items = _collect_items('history')
+    items = _collect_items('history', g.user['id'])
     items.sort(key=lambda x: x.get('created_at') or '', reverse=True)
     return jsonify({'data': items[:limit]}), 200

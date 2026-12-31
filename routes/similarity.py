@@ -1,7 +1,5 @@
 import uuid
-from flask import g
-from utils.auth import require_auth
-from flask import Blueprint, jsonify, request
+from flask import Blueprint, g, jsonify, request
 from services.embedding_service import (
     ImageValidationError,
     extract_embedding,
@@ -17,6 +15,7 @@ from services.supabase_client import (
     is_valid_uuid,
     upload_bytes,
 )
+from utils.auth import require_auth
 
 similarity_bp = Blueprint('similarity', __name__)
 
@@ -61,6 +60,7 @@ def check_similarity():
             sb.table('generated_motifs')
             .select('id, image_url')
             .eq('id', design_id)
+            .eq('user_id', g.user['id'])
             .limit(1)
             .execute()
         )
@@ -106,7 +106,7 @@ def check_similarity():
 
         sb.table('similarity_checks').insert({
             'id': check_id,
-            'user_id': None,
+            'user_id': g.user['id'],
             'source_type': source_type,
             'source_motif_id': source_motif_id,
             'query_image_url': query_image_url,
@@ -166,6 +166,7 @@ def get_similarity_detail(check_id: str):
         sb.table('similarity_checks')
         .select('*')
         .eq('id', check_id)
+        .eq('user_id', g.user['id'])
         .limit(1)
         .execute()
     )

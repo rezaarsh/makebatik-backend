@@ -1,7 +1,5 @@
 import uuid
-from flask import g
-from utils.auth import require_auth
-from flask import Blueprint, jsonify, request
+from flask import Blueprint, g, jsonify, request
 from config import Config
 from services.embedding_service import (
     ImageValidationError,
@@ -17,6 +15,7 @@ from services.supabase_client import (
     is_valid_uuid,
     upload_bytes,
 )
+from utils.auth import require_auth
 
 generator_bp = Blueprint('generator', __name__)
 
@@ -51,7 +50,7 @@ def serialize_design(row: dict) -> dict:
     }
 
 
-def _update_design_flag(design_id: str, field: str):
+def _update_design_flag(design_id: str, field: str, user_id: str):
     if not is_valid_uuid(design_id):
         return jsonify({'error': 'ID desain tidak valid.'}), 400
 
@@ -60,6 +59,7 @@ def _update_design_flag(design_id: str, field: str):
         sb.table('generated_motifs')
         .select('*')
         .eq('id', design_id)
+        .eq('user_id', user_id)
         .limit(1)
         .execute()
     )
@@ -74,8 +74,11 @@ def _update_design_flag(design_id: str, field: str):
         sb.table('generated_motifs')
         .update({field: new_val})
         .eq('id', design_id)
+        .eq('user_id', user_id)
         .execute()
     )
+    if not updated.data:
+        return jsonify({'error': 'Desain tidak ditemukan.'}), 404
     return jsonify({'data': serialize_design(updated.data[0])}), 200
 
 
@@ -170,7 +173,7 @@ def generate_motif():
             .table('generated_motifs')
             .insert({
                 'id': record_id,
-                'user_id': None,
+                'user_id': g.user['id'],
                 'input_mode': input_mode,
                 'sketch_url': sketch_url,
                 'prompt': prompt or None,
@@ -209,6 +212,7 @@ def get_design(design_id: str):
         .table('generated_motifs')
         .select('*')
         .eq('id', design_id)
+        .eq('user_id', g.user['id'])
         .limit(1)
         .execute()
     )
@@ -220,10 +224,10 @@ def get_design(design_id: str):
 @generator_bp.patch('/designs/<design_id>/save')
 @require_auth
 def save_design(design_id: str):
-    return _update_design_flag(design_id, 'is_saved')
+    return _update_design_flag(design_id, 'is_saved', g.user['id'])
 
 
 @generator_bp.patch('/designs/<design_id>/favorite')
 @require_auth
 def favorite_design(design_id: str):
-    return _update_design_flag(design_id, 'is_favorite')
+    return _update_design_flag(design_id, 'is_favorite', g.user['id'])

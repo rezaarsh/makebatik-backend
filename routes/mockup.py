@@ -1,7 +1,5 @@
 import uuid
-from flask import g
-from utils.auth import require_auth
-from flask import Blueprint, jsonify, request
+from flask import Blueprint, g, jsonify, request
 from services.embedding_service import (
     ImageValidationError,
     image_to_jpeg_bytes,
@@ -13,11 +11,12 @@ from services.supabase_client import (
     is_valid_uuid,
     upload_bytes,
 )
+from utils.auth import require_auth
 
 mockup_bp = Blueprint('mockup', __name__)
 
 
-def _update_mockup_flag(session_id: str, field: str):
+def _update_mockup_flag(session_id: str, field: str, user_id: str):
     if not is_valid_uuid(session_id):
         return jsonify({'error': 'ID sesi mockup tidak valid.'}), 400
 
@@ -26,6 +25,7 @@ def _update_mockup_flag(session_id: str, field: str):
         sb.table('mockup_sessions')
         .select('*')
         .eq('id', session_id)
+        .eq('user_id', user_id)
         .limit(1)
         .execute()
     )
@@ -40,8 +40,11 @@ def _update_mockup_flag(session_id: str, field: str):
         sb.table('mockup_sessions')
         .update({field: new_val})
         .eq('id', session_id)
+        .eq('user_id', user_id)
         .execute()
     )
+    if not updated.data:
+        return jsonify({'error': 'Sesi mockup tidak ditemukan.'}), 404
     return jsonify({'data': updated.data[0]}), 200
 
 
@@ -87,6 +90,7 @@ def create_mockup_session():
             sb.table('generated_motifs')
             .select('image_url')
             .eq('id', source_motif_id)
+            .eq('user_id', g.user['id'])
             .limit(1)
             .execute()
         )
@@ -122,7 +126,7 @@ def create_mockup_session():
             sb.table('mockup_sessions')
             .insert({
                 'id': session_id,
-                'user_id': None,
+                'user_id': g.user['id'],
                 'model_3d_id': model_3d_id,
                 'source_motif_id': source_motif_id,
                 'motif_url': motif_url,
@@ -147,10 +151,10 @@ def create_mockup_session():
 @mockup_bp.patch('/mockup/<session_id>/save')
 @require_auth
 def save_mockup(session_id: str):
-    return _update_mockup_flag(session_id, 'is_saved')
+    return _update_mockup_flag(session_id, 'is_saved', g.user['id'])
 
 
 @mockup_bp.patch('/mockup/<session_id>/favorite')
 @require_auth
 def favorite_mockup(session_id: str):
-    return _update_mockup_flag(session_id, 'is_favorite')
+    return _update_mockup_flag(session_id, 'is_favorite', g.user['id'])
