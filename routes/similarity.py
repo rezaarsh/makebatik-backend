@@ -1,4 +1,6 @@
 import uuid
+from flask import g
+from utils.auth import require_auth
 from flask import Blueprint, jsonify, request
 from services.embedding_service import (
     ImageValidationError,
@@ -20,6 +22,7 @@ similarity_bp = Blueprint('similarity', __name__)
 
 
 @similarity_bp.post('/similarity')
+@require_auth
 def check_similarity():
     if request.is_json:
         payload = request.get_json(silent=True) or {}
@@ -153,6 +156,7 @@ def check_similarity():
 
 
 @similarity_bp.get('/similarity/<check_id>')
+@require_auth
 def get_similarity_detail(check_id: str):
     if not is_valid_uuid(check_id):
         return jsonify({'error': 'check_id tidak valid.'}), 400
@@ -206,6 +210,7 @@ def get_similarity_detail(check_id: str):
 
 
 @similarity_bp.get('/motifs')
+@require_auth
 def list_motifs():
     q = request.args.get('q', '').strip().lower()
     category = request.args.get('category', '').strip()
@@ -241,6 +246,7 @@ def list_motifs():
 
 
 @similarity_bp.get('/motifs/<motif_id>')
+@require_auth
 def get_motif_detail(motif_id: str):
     if not is_valid_uuid(motif_id):
         return jsonify({'error': 'motif_id tidak valid.'}), 400

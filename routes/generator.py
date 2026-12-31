@@ -1,4 +1,6 @@
 import uuid
+from flask import g
+from utils.auth import require_auth
 from flask import Blueprint, jsonify, request
 from config import Config
 from services.embedding_service import (
@@ -78,6 +80,7 @@ def _update_design_flag(design_id: str, field: str):
 
 
 @generator_bp.post('/generate')
+@require_auth
 def generate_motif():
     if request.is_json:
         form = request.get_json(silent=True) or {}
@@ -196,6 +199,7 @@ def generate_motif():
 
 
 @generator_bp.get('/designs/<design_id>')
+@require_auth
 def get_design(design_id: str):
     if not is_valid_uuid(design_id):
         return jsonify({'error': 'ID desain tidak valid.'}), 400
@@ -214,10 +218,12 @@ def get_design(design_id: str):
 
 
 @generator_bp.patch('/designs/<design_id>/save')
+@require_auth
 def save_design(design_id: str):
     return _update_design_flag(design_id, 'is_saved')
 
 
 @generator_bp.patch('/designs/<design_id>/favorite')
+@require_auth
 def favorite_design(design_id: str):
     return _update_design_flag(design_id, 'is_favorite')

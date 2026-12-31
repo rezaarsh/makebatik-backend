@@ -1,4 +1,6 @@
 import math
+from flask import g
+from utils.auth import require_auth
 from flask import Blueprint, jsonify, request
 from routes.generator import serialize_design
 from services.supabase_client import get_supabase
@@ -69,6 +71,7 @@ def _collect_items(tab: str) -> list[dict]:
 
 
 @studio_bp.get('/studio')
+@require_auth
 def get_studio_items():
     tab = request.args.get('tab', 'designs').strip().lower()
     if tab not in {'designs', 'history', 'favorites'}:
@@ -123,6 +126,7 @@ def get_studio_items():
 
 
 @studio_bp.get('/dashboard/recent')
+@require_auth
 def get_recent_activity():
     try:
         limit = max(1, min(20, int(request.args.get('limit', 5))))

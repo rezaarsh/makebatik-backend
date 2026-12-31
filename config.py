@@ -27,6 +27,9 @@ class Config:
     SUPABASE_URL = os.getenv('SUPABASE_URL', '').strip()
     SUPABASE_SERVICE_ROLE_KEY = os.getenv('SUPABASE_SERVICE_ROLE_KEY', '').strip()
     SUPABASE_BUCKET = os.getenv('SUPABASE_BUCKET', 'make-batik-assets').strip()
+    SUPABASE_ANON_KEY = os.getenv('SUPABASE_ANON_KEY', '').strip()
+    
+    FRONTEND_URL = os.getenv('FRONTEND_URL', 'https://makebatikk.vercel.app').strip().rstrip('/')
 
     # ONNX ResNet-50
     RESNET_ONNX_PATH = _resolve_path(

@@ -7,7 +7,7 @@ from routes.health import health_bp
 from routes.mockup import mockup_bp
 from routes.similarity import similarity_bp
 from routes.studio import studio_bp
-
+from routes.auth import auth_bp
 
 def create_app() -> Flask:
     app = Flask(__name__)
@@ -15,13 +15,19 @@ def create_app() -> Flask:
     app.config['MAX_CONTENT_LENGTH'] = Config.MAX_UPLOAD_BYTES + (2 * 1024 * 1024)
 
     origins = '*' if Config.CORS_ORIGINS == ['*'] else Config.CORS_ORIGINS
-    CORS(app, resources={r'/api/*': {'origins': origins}})
+    CORS(
+        app,
+        resources={r"/api/*": {"origins": Config.CORS_ORIGINS}},
+        allow_headers=["Content-Type", "Authorization"],
+        methods=["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
+    )
 
     app.register_blueprint(health_bp, url_prefix='/api')
     app.register_blueprint(generator_bp, url_prefix='/api')
     app.register_blueprint(similarity_bp, url_prefix='/api')
     app.register_blueprint(mockup_bp, url_prefix='/api')
     app.register_blueprint(studio_bp, url_prefix='/api')
+    app.register_blueprint(auth_bp)
 
     @app.errorhandler(413)
     def handle_too_large(_err):

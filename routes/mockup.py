@@ -1,4 +1,6 @@
 import uuid
+from flask import g
+from utils.auth import require_auth
 from flask import Blueprint, jsonify, request
 from services.embedding_service import (
     ImageValidationError,
@@ -45,6 +47,7 @@ def _update_mockup_flag(session_id: str, field: str):
 
 @mockup_bp.get('/mockup/models')
 @mockup_bp.get('/models-3d')
+@require_auth
 def list_3d_models():
     res = (
         get_supabase()
@@ -58,6 +61,7 @@ def list_3d_models():
 
 
 @mockup_bp.post('/mockup')
+@require_auth
 def create_mockup_session():
     if request.is_json:
         form = request.get_json(silent=True) or {}
@@ -141,10 +145,12 @@ def create_mockup_session():
 
 
 @mockup_bp.patch('/mockup/<session_id>/save')
+@require_auth
 def save_mockup(session_id: str):
     return _update_mockup_flag(session_id, 'is_saved')
 
 
 @mockup_bp.patch('/mockup/<session_id>/favorite')
+@require_auth
 def favorite_mockup(session_id: str):
     return _update_mockup_flag(session_id, 'is_favorite')
