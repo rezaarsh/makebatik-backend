@@ -3,6 +3,7 @@
 Dokumen resmi integrasi Frontend (React + Vite) ↔ Backend (Flask).
 
 ## Konfigurasi Dasar
+- **Base URL Production (Railway):** `https://makebatik-backend-production.up.railway.app/api`
 - **Base URL Lokal:** `http://127.0.0.1:5000/api`
 - **CORS Default:** `http://localhost:5173, http://127.0.0.1:5173` (diatur lewat `CORS_ORIGINS` di `backend/.env`)
 - **Env Frontend (`.env` di root repo):** `VITE_API_BASE_URL=http://127.0.0.1:5000`
